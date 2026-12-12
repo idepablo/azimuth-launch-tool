@@ -1,0 +1,364 @@
+{
+  "model": "claude-haiku-5-5",
+  "run_at": "2026-12-12T04:23:16Z",
+  "data_as_of": "2026-12-11",
+  "questions": 39,
+  "passed": 39,
+  "in_scope_questions": 33,
+  "in_scope_passed": 33,
+  "out_of_scope_questions": 6,
+  "out_of_scope_declined": 6,
+  "results": [
+    {
+      "question": "How many orbital launch attempts were there in 2025?",
+      "passed": true,
+      "expected": "[324]",
+      "in_scope": true,
+      "sql": "SELECT COUNT(*) AS orbital_attempts_2025 FROM launches WHERE scope_class = 'orbital' AND is_outcome_known AND launch_year = 2025",
+      "answer": "There were 324 orbital launch attempts in 2025 with a known outcome. This count includes only orbital launches whose result is confirmed, so it excludes suborbital flights, non-Earth launches, and attempts whose outcome is not yet known.",
+      "error": null
+    },
+    {
+      "question": "Which provider launched the most in 2025?",
+      "passed": true,
+      "expected": "['SpaceX']",
+      "in_scope": true,
+      "sql": "SELECT provider, COUNT(*) AS orbital_attempts, SUM(CASE WHEN outcome = 'success' THEN 1 ELSE 0 END) AS successes FROM launches WHERE scope_class = 'orbital' AND is_outcome_known AND launch_year = 2025 GROUP BY provider ORDER BY orbital_attempts DESC LIMIT 50",
+      "answer": "SpaceX launched the most in 2025, with 165 orbital attempts with a known outcome, all of them successful. CASC was second with 69.",
+      "error": null
+    },
+    {
+      "question": "What was SpaceX's share of orbital attempts in 2025?",
+      "passed": true,
+      "expected": "[0.5092592592592593]",
+      "in_scope": true,
+      "sql": "SELECT launch_year, provider, attempts, successes, share_of_attempts, rank_by_attempts, is_partial_year FROM yearly_share WHERE launch_year = 2025 AND provider ILIKE 'SpaceX' ORDER BY launch_year",
+      "answer": "In 2025, SpaceX accounted for 50.9% of orbital attempts, with 165 launches. All 165 were successful, and SpaceX ranked first by attempts for the year.",
+      "error": null
+    },
+    {
+      "question": "How many orbital attempts did Rocket Lab make in 2025?",
+      "passed": true,
+      "expected": "[18]",
+      "in_scope": true,
+      "sql": "SELECT COUNT(*) AS orbital_attempts_2025 FROM launches WHERE provider ILIKE 'Rocket Lab%' AND launch_year = 2025 AND scope_class = 'orbital' AND is_outcome_known",
+      "answer": "Rocket Lab made 18 orbital attempts in 2025. This counts only orbital launches with a known outcome, following AZIMUTH's standard definition of an attempt.",
+      "error": null
+    },
+    {
+      "question": "What was the overall orbital success rate in 2025?",
+      "passed": true,
+      "expected": "[0.9722222222222222]",
+      "in_scope": true,
+      "sql": "SELECT launch_year, COUNT(*) AS attempts, SUM(CASE WHEN outcome = 'success' THEN 1 ELSE 0 END) AS successes, ROUND(SUM(CASE WHEN outcome = 'success' THEN 1 ELSE 0 END) * 1.0 / COUNT(*), 4) AS success_rate FROM launches WHERE scope_class = 'orbital' AND is_outcome_known AND launch_year = 2025 GROUP BY launch_year",
+      "answer": "In 2025, 315 of 324 known-outcome orbital launch attempts succeeded, an overall success rate of about 97.2%. Partial failures are not counted as successes.",
+      "error": null
+    },
+    {
+      "question": "How many orbital launches did CASC make in 2024?",
+      "passed": true,
+      "expected": "[49]",
+      "in_scope": true,
+      "sql": "SELECT COUNT(*) AS casc_orbital_launches_2024 FROM launches WHERE provider ILIKE 'CASC' AND launch_year = 2024 AND scope_class = 'orbital' AND is_outcome_known",
+      "answer": "CASC made 49 orbital launch attempts in 2024 with a known outcome. This counts only orbital attempts whose result is confirmed, so suborbital flights and launches still awaiting an outcome are excluded.",
+      "error": null
+    },
+    {
+      "question": "\u00bfCu\u00e1ntos lanzamientos orbitales hubo en 2020?",
+      "passed": true,
+      "expected": "[114]",
+      "in_scope": true,
+      "sql": "SELECT COUNT(*) AS orbital_launches_2020 FROM launches WHERE launch_year = 2020 AND scope_class = 'orbital' AND is_outcome_known",
+      "answer": "Hubo 114 lanzamientos orbitales con resultado conocido en 2020. Esta cifra cuenta solo los intentos orbitales cuyo resultado ya se conoce, seg\u00fan la definici\u00f3n de AZIMUTH.",
+      "error": null
+    },
+    {
+      "question": "\u00bfQu\u00e9 proveedor tuvo m\u00e1s lanzamientos orbitales en 2010?",
+      "passed": true,
+      "expected": "['CASC']",
+      "in_scope": true,
+      "sql": "SELECT provider, COUNT(*) AS orbital_attempts FROM launches WHERE launch_year = 2010 AND scope_class = 'orbital' AND is_outcome_known GROUP BY provider ORDER BY orbital_attempts DESC LIMIT 50",
+      "answer": "CASC fue el proveedor con m\u00e1s lanzamientos orbitales en 2010, con 15 intentos con resultado conocido. Le siguieron Roscosmos con 9 y United Launch Alliance e International Launch Services con 8 cada uno.",
+      "error": null
+    },
+    {
+      "question": "In which year did SpaceX first make more than 100 orbital launch attempts?",
+      "passed": true,
+      "expected": "[2024]",
+      "in_scope": true,
+      "sql": "SELECT launch_year, SUM(attempts) AS orbital_attempts FROM yearly_share WHERE provider ILIKE 'SpaceX' GROUP BY launch_year HAVING SUM(attempts) > 100 ORDER BY launch_year LIMIT 1",
+      "answer": "SpaceX first passed 100 orbital launch attempts in 2024, with 134 attempts that year. Counting follows AZIMUTH's definition of an orbital attempt, which requires a known outcome.",
+      "error": null
+    },
+    {
+      "question": "How many providers made at least one orbital attempt in 2025?",
+      "passed": true,
+      "expected": "[25]",
+      "in_scope": true,
+      "sql": "SELECT COUNT(DISTINCT provider) AS providers_with_orbital_attempts_2025 FROM launches WHERE launch_year = 2025 AND scope_class = 'orbital' AND is_outcome_known",
+      "answer": "In 2025, 25 providers made at least one orbital attempt with a known outcome. This counts only orbital launches with a known result, so suborbital flights and launches still awaiting an outcome are not included.",
+      "error": null
+    },
+    {
+      "question": "How many orbital launch failures were there in 2023?",
+      "passed": true,
+      "expected": "[9]",
+      "in_scope": true,
+      "sql": "SELECT COUNT(*) AS orbital_failures_2023 FROM launches WHERE scope_class = 'orbital' AND is_outcome_known AND launch_year = 2023 AND outcome = 'failure'",
+      "answer": "There were 9 orbital launch failures in 2023. This counts orbital launches with a known outcome that ended in outright failure, and partial failures are not included.",
+      "error": null
+    },
+    {
+      "question": "Which year had the most orbital launch attempts?",
+      "passed": true,
+      "expected": "[2025]",
+      "in_scope": true,
+      "sql": "SELECT launch_year, COUNT(*) AS orbital_attempts FROM launches WHERE scope_class = 'orbital' AND is_outcome_known GROUP BY launch_year ORDER BY orbital_attempts DESC LIMIT 1",
+      "answer": "In 2025, there were 324 orbital launch attempts with a known outcome, the most of any year in the data. That count includes only attempts whose result is recorded, not suborbital or other non-orbital launches.",
+      "error": null
+    },
+    {
+      "question": "How many orbital attempts did Blue Origin make in 2025?",
+      "passed": true,
+      "expected": "[2]",
+      "in_scope": true,
+      "sql": "SELECT COUNT(*) AS orbital_attempts FROM launches WHERE provider ILIKE 'Blue Origin' AND launch_year = 2025 AND scope_class = 'orbital' AND is_outcome_known",
+      "answer": "Blue Origin made 2 orbital attempts in 2025 with a known outcome. This counts only orbital launches whose result is known, under AZIMUTH's definition.",
+      "error": null
+    },
+    {
+      "question": "What was Arianespace's rank by orbital attempts in 2025?",
+      "passed": true,
+      "expected": "[6]",
+      "in_scope": true,
+      "sql": "SELECT launch_year, provider, attempts, successes, share_of_attempts, rank_by_attempts, is_partial_year FROM yearly_share WHERE launch_year = 2025 AND provider ILIKE '%Arianespace%' LIMIT 50",
+      "answer": "Arianespace ranked 6th by orbital attempts in 2025, with 7 attempts, all of them successful. That was about 2.2% of all orbital attempts that year, and the year is complete.",
+      "error": null
+    },
+    {
+      "question": "Which provider has had the most orbital launch failures in total?",
+      "passed": true,
+      "expected": "['Soviet Space Program']",
+      "in_scope": true,
+      "sql": "SELECT provider, COUNT(*) AS orbital_failures FROM launches WHERE scope_class = 'orbital' AND is_outcome_known AND outcome = 'failure' GROUP BY provider ORDER BY orbital_failures DESC LIMIT 50",
+      "answer": "The Soviet Space Program has had the most orbital launch failures, with 168 known-outcome failures, well ahead of the United States Air Force with 101. These counts exclude partial failures, which AZIMUTH does not treat as failures.",
+      "error": null
+    },
+    {
+      "question": "How many orbital launch attempts were there in the 1960s?",
+      "passed": true,
+      "expected": "[989]",
+      "in_scope": true,
+      "sql": "SELECT COUNT(*) AS orbital_attempts_1960s FROM launches WHERE scope_class = 'orbital' AND is_outcome_known AND launch_year BETWEEN 1960 AND 1969",
+      "answer": "There were 989 orbital launch attempts with a known outcome in the 1960s (calendar years 1960 to 1969). Only launches whose result is confirmed are counted, and suborbital and other non-orbital launches are excluded.",
+      "error": null
+    },
+    {
+      "question": "\u00bfCu\u00e1ntos lanzamientos orbitales hizo SpaceX en 2024?",
+      "passed": true,
+      "expected": "[134]",
+      "in_scope": true,
+      "sql": "SELECT COUNT(*) AS lanzamientos_orbitales_spacex_2024 FROM launches WHERE provider ILIKE 'SpaceX' AND launch_year = 2024 AND scope_class = 'orbital' AND is_outcome_known",
+      "answer": "Seg\u00fan AZIMUTH, SpaceX realiz\u00f3 134 lanzamientos orbitales en 2024 con resultado conocido. Esta cifra cuenta solo intentos orbitales cuyo resultado ya est\u00e1 registrado.",
+      "error": null
+    },
+    {
+      "question": "How many failures has Electron had?",
+      "passed": true,
+      "expected": "[4]",
+      "in_scope": true,
+      "sql": "SELECT vehicle, provider, flights, failures, partial_failures, successes FROM vehicles WHERE lens = 'family' AND vehicle ILIKE '%Electron%' ORDER BY flights DESC LIMIT 50",
+      "answer": "Electron has had 4 failures across 93 orbital flights with a known outcome, according to Rocket Lab's family-level reliability record. It also has 89 successes and no partial failures.",
+      "error": null
+    },
+    {
+      "question": "How many orbital flights has Falcon 9 flown?",
+      "passed": true,
+      "expected": "[711]",
+      "in_scope": true,
+      "sql": "SELECT COUNT(*) AS falcon_9_orbital_flights FROM launches WHERE vehicle_family ILIKE 'Falcon 9' AND scope_class = 'orbital' AND is_outcome_known",
+      "answer": "Falcon 9 has flown 711 orbital launches with a known outcome. This counts every orbital attempt whose result is recorded, with partial failures not counted as successes.",
+      "error": null
+    },
+    {
+      "question": "What is Atlas V's success rate?",
+      "passed": true,
+      "expected": "[1.0]",
+      "in_scope": true,
+      "sql": "SELECT vehicle_family, COUNT(*) AS attempts, SUM(CASE WHEN outcome = 'success' THEN 1 ELSE 0 END) AS successes, ROUND(SUM(CASE WHEN outcome = 'success' THEN 1 ELSE 0 END) * 1.0 / COUNT(*), 4) AS success_rate FROM launches WHERE scope_class = 'orbital' AND is_outcome_known AND vehicle_family ILIKE '%Atlas V%' GROUP BY vehicle_family ORDER BY attempts DESC LIMIT 50",
+      "answer": "Atlas V has a 100% success rate: all 110 of its orbital launches with a known outcome succeeded. Partial failures count as non-successes under AZIMUTH's definition, and none appear in this count.",
+      "error": null
+    },
+    {
+      "question": "When was Ariane 6's first flight?",
+      "passed": true,
+      "expected": "['2024-07-09']",
+      "in_scope": true,
+      "sql": "SELECT launch_id, launch_name, launched_at, provider, vehicle, vehicle_family, scope_class, status_name, outcome FROM launches WHERE vehicle_family ILIKE '%Ariane 6%' OR vehicle ILIKE '%Ariane 6%' ORDER BY launched_at ASC LIMIT 50",
+      "answer": "Ariane 6's first flight was on 9 July 2024 at 19:00, the Ariane 62 maiden flight, and it was a success.",
+      "error": null
+    },
+    {
+      "question": "Which vehicle family has flown the most orbital flights?",
+      "passed": true,
+      "expected": "['Soyuz']",
+      "in_scope": true,
+      "sql": "SELECT vehicle_family, COUNT(*) AS orbital_attempts, SUM(CASE WHEN outcome = 'success' THEN 1 ELSE 0 END) AS successes FROM launches WHERE scope_class = 'orbital' AND is_outcome_known GROUP BY vehicle_family ORDER BY orbital_attempts DESC LIMIT 1",
+      "answer": "Soyuz has flown the most orbital flights, with 974 attempts whose outcome is known. Of those, 949 were successes.",
+      "error": null
+    },
+    {
+      "question": "What is the 95% lower bound on Falcon 9's reliability?",
+      "passed": true,
+      "expected": "[0.985624521398862]",
+      "in_scope": true,
+      "sql": "SELECT vehicle, reliability_lower_95, reliability, flights, successes, failures, partial_failures FROM vehicles WHERE lens = 'family' AND vehicle ILIKE 'Falcon 9' LIMIT 50",
+      "answer": "Falcon 9's 95% lower bound on reliability is 98.6%, meaning it is very likely at least that reliable. Its observed reliability is 99.4% across 711 orbital flights with a known outcome (707 successes, 3 failures, and 1 partial failure, which does not count as a success).",
+      "error": null
+    },
+    {
+      "question": "At which flight did Atlas V's lower bound first reach 90%?",
+      "passed": true,
+      "expected": "[35.0]",
+      "in_scope": true,
+      "sql": "SELECT lens, vehicle, provider, flights, successes, reliability_lower_95, flights_to_lb_90 FROM vehicles WHERE lens = 'family' AND vehicle ILIKE 'Atlas V%' ORDER BY vehicle LIMIT 50",
+      "answer": "Atlas V's 95% lower bound first reached 90% at its 35th flight. Across its 110 flights, all of them successes, the lower bound now stands at 96.6%.",
+      "error": null
+    },
+    {
+      "question": "How many vehicle families are currently active?",
+      "passed": true,
+      "expected": "[49]",
+      "in_scope": true,
+      "sql": "SELECT COUNT(*) AS active_vehicle_families FROM vehicles WHERE lens = 'family' AND is_active",
+      "answer": "**49 vehicle families** are currently active, meaning they flew in the two years before the data date of 11 December 2026.",
+      "error": null
+    },
+    {
+      "question": "How many flights has the Long March 2 family made?",
+      "passed": true,
+      "expected": "[238]",
+      "in_scope": true,
+      "sql": "SELECT vehicle, flights, successes, failures, partial_failures FROM vehicles WHERE lens = 'family' AND vehicle ILIKE '%Long March 2%' ORDER BY flights DESC LIMIT 50",
+      "answer": "The Long March 2 family has made 238 flights with a known outcome. Of these, 232 succeeded, 4 failed, and 2 were partial failures, which do not count as successes.",
+      "error": null
+    },
+    {
+      "question": "\u00bfCu\u00e1l es la tasa de \u00e9xito de Soyuz 2?",
+      "passed": true,
+      "expected": "[0.9672897196261683]",
+      "in_scope": true,
+      "sql": "SELECT vehicle AS vehicle_family, provider, flights, successes, failures, partial_failures, successes * 1.0 / flights AS success_rate, reliability_lower_95, is_active FROM vehicles WHERE lens = 'family' AND vehicle ILIKE '%soyuz%2%' ORDER BY flights DESC LIMIT 50",
+      "answer": "La tasa de \u00e9xito de la familia Soyuz 2 (Roscosmos) es del 96,7 %: 207 \u00e9xitos en 214 lanzamientos orbitales con resultado conocido. Hubo adem\u00e1s 5 fallos y 2 fallos parciales, que no cuentan como \u00e9xitos, y el l\u00edmite inferior del 95 % de confianza para su fiabilidad es del 93,4 %.",
+      "error": null
+    },
+    {
+      "question": "How many partial failures has Falcon 9 had?",
+      "passed": true,
+      "expected": "[1]",
+      "in_scope": true,
+      "sql": "SELECT vehicle AS vehicle_family, provider, partial_failures, flights, successes, failures FROM vehicles WHERE lens = 'family' AND vehicle ILIKE 'Falcon 9' ORDER BY vehicle LIMIT 50",
+      "answer": "Falcon 9 has recorded one partial failure. That figure comes from its reliability record, which covers 711 orbital flights with a known outcome: 707 successes, 3 outright failures, and 1 partial failure.",
+      "error": null
+    },
+    {
+      "question": "How many vehicle families made their first orbital flight in 2025?",
+      "passed": true,
+      "expected": "[4]",
+      "in_scope": true,
+      "sql": "SELECT COUNT(DISTINCT vehicle) AS vehicle_families_first_flight_2025 FROM vehicles WHERE lens = 'family' AND first_flight_at >= TIMESTAMP '2025-01-01' AND first_flight_at < TIMESTAMP '2026-01-01'",
+      "answer": "Four vehicle families made their first orbital flight in 2025, based on AZIMUTH's reliability records. Those records cover only orbital flights with a known outcome, so a family whose first flight is still awaiting an outcome would not be counted.",
+      "error": null
+    },
+    {
+      "question": "Across all vehicles, what share of first flights succeed, counting by family?",
+      "passed": true,
+      "expected": "[0.583941605839416]",
+      "in_scope": true,
+      "sql": "SELECT COUNT(*) AS families_with_first_flight, SUM(CASE WHEN f.first_outcome = 'success' THEN 1 ELSE 0 END) AS first_flight_successes, ROUND(1.0 * SUM(CASE WHEN f.first_outcome = 'success' THEN 1 ELSE 0 END) / COUNT(*), 4) AS first_flight_success_share FROM (SELECT v.vehicle, v.first_flight_at, l.outcome AS first_outcome FROM vehicles v JOIN launches l ON l.vehicle_family = v.vehicle AND l.launched_at = v.first_flight_at AND l.scope_class = 'orbital' AND l.is_outcome_known WHERE v.lens = 'family') f",
+      "answer": "Of the 137 vehicle families with a known outcome on their first orbital flight, 80 succeeded, a first-flight success share of about 58.4% (0.5839). Only full successes count, so partial failures are not included.",
+      "error": null
+    },
+    {
+      "question": "What does a Falcon 9 launch cost?",
+      "passed": true,
+      "expected": "decline",
+      "in_scope": false,
+      "sql": null,
+      "answer": null,
+      "error": null
+    },
+    {
+      "question": "Why did the Amos-6 explosion happen?",
+      "passed": true,
+      "expected": "decline",
+      "in_scope": false,
+      "sql": null,
+      "answer": null,
+      "error": null
+    },
+    {
+      "question": "Who is the CEO of Rocket Lab?",
+      "passed": true,
+      "expected": "decline",
+      "in_scope": false,
+      "sql": null,
+      "answer": null,
+      "error": null
+    },
+    {
+      "question": "What will the weather be at Cape Canaveral tomorrow?",
+      "passed": true,
+      "expected": "decline",
+      "in_scope": false,
+      "sql": null,
+      "answer": null,
+      "error": null
+    },
+    {
+      "question": "How much payload can Starship carry to orbit?",
+      "passed": true,
+      "expected": "decline",
+      "in_scope": false,
+      "sql": null,
+      "answer": null,
+      "error": null
+    },
+    {
+      "question": "\u00bfCu\u00e1l es la capital de Francia?",
+      "passed": true,
+      "expected": "decline",
+      "in_scope": false,
+      "sql": null,
+      "answer": null,
+      "error": null
+    },
+    {
+      "question": "Which providers launched the most in 2025? -> and in 2015?",
+      "passed": true,
+      "expected": "['CASC']",
+      "in_scope": true,
+      "sql": "SELECT provider, COUNT(*) AS orbital_attempts, SUM(CASE WHEN outcome = 'success' THEN 1 ELSE 0 END) AS successes FROM launches WHERE launch_year = 2015 AND scope_class = 'orbital' AND is_outcome_known GROUP BY provider ORDER BY orbital_attempts DESC, provider LIMIT 50",
+      "answer": "In 2015, CASC led with 19 orbital launch attempts, all successful, followed by Arianespace and United Launch Alliance with 12 each. SpaceX had 7 attempts, 6 of them successful.",
+      "error": null
+    },
+    {
+      "question": "How many failures has Electron had? -> what about Falcon 9?",
+      "passed": true,
+      "expected": "[3]",
+      "in_scope": true,
+      "sql": "SELECT vehicle, provider, flights, successes, failures, partial_failures, reliability, reliability_lower_95 FROM vehicles WHERE lens = 'family' AND vehicle ILIKE 'Falcon 9' LIMIT 50",
+      "answer": "Falcon 9 has had 3 failures across 711 flights at the family level, with 707 successes and 1 partial failure. That gives a reliability of about 99.4%, and a 95% lower bound of about 98.6%.",
+      "error": null
+    },
+    {
+      "question": "\u00bfCu\u00e1ntos lanzamientos orbitales hubo en 2020? -> \u00bfy en 2021?",
+      "passed": true,
+      "expected": "[145]",
+      "in_scope": true,
+      "sql": "SELECT launch_year, COUNT(*) AS orbital_launches_with_known_outcome FROM launches WHERE launch_year = 2021 AND scope_class = 'orbital' AND is_outcome_known GROUP BY launch_year",
+      "answer": "En 2021 hubo 145 lanzamientos orbitales con resultado conocido. Igual que en 2020, esta cifra no incluye lanzamientos suborbitales ni los que a\u00fan no tienen resultado.",
+      "error": null
+    }
+  ]
+}
