@@ -49,12 +49,12 @@ def market_redirect():
 
 
 pages = [
-    st.Page("views/market.py", title="Market Overview", url_path="home", default=True),
-    st.Page("views/launch_map.py", title="Launch Map", url_path="map"),
+    st.Page("views/market.py", title="Market", url_path="home", default=True),
+    st.Page("views/launch_map.py", title="Map", url_path="map"),
     st.Page("views/year.py", title="Year in Review", url_path="year"),
-    st.Page("views/maturation.py", title="Maturation Race", url_path="maturation"),
+    st.Page("views/maturation.py", title="Maturation", url_path="maturation"),
     st.Page("views/vehicle.py", title="Vehicles", url_path="vehicle"),
-    st.Page("views/simulator.py", title="Scenario Simulator", url_path="simulator"),
+    st.Page("views/simulator.py", title="Simulator", url_path="simulator"),
     st.Page("views/ask.py", title="Ask AZIMUTH", url_path="ask"),
     st.Page("views/methodology.py", title="Methodology", url_path="methodology"),
     st.Page(market_redirect, title="Market", url_path="market", visibility="hidden"),
