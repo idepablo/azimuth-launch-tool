@@ -1,4 +1,7 @@
 """Launch Map: where orbital launches happen, year by year since 1957."""
+import json
+from pathlib import Path
+
 import altair as alt
 import pandas as pd
 import pydeck as pdk
@@ -162,7 +165,7 @@ def popup_text(name):
 
 
 VIEWS = {  # latitude, longitude, zoom on a computer, zoom on a phone
-    "World": (25, 25, 0.9, -0.55),
+    "World": (10, 28, 0.9, -0.65),
     "US": (33, -98, 3.0, 2.0),
     "Florida": (28.55, -80.85, 8.5, 8.0),
     "Russia": (54, 75, 2.2, 1.0),
@@ -173,6 +176,14 @@ map_area.subheader(f"Orbital launches, {when}")
 zone = map_area.pills("Go to", list(VIEWS), key="map_zone", default="World",
                       label_visibility="collapsed") or "World"
 lat, lon, zoom, phone_zoom = VIEWS[zone]
+if phone and zone == "World":
+    # the background map does not draw when the whole world has to fit a phone's width, so
+    # the coastlines are drawn here (Natural Earth, public domain, from world-atlas)
+    land = json.loads((Path(__file__).parent.parent / "assets" / "land.json").read_text())
+    layers.insert(0, [pdk.Layer(
+        "GeoJsonLayer", id="land", data=land, stroked=True, filled=True,
+        get_fill_color=[120, 135, 150, 45], get_line_color=[130, 148, 166, 130],
+        get_line_width=1, line_width_units="'pixels'")])
 if place:
     spot = spots[spots["place"] == place].iloc[0]
     side = 1 if spot["longitude"] < lon else -1   # opens toward the middle of the map
@@ -192,10 +203,10 @@ map_area.pydeck_chart(
     pdk.Deck(layers=layers, map_style="dark",
              views=[pdk.View(type="MapView", controller={"scrollZoom": False, "dragRotate": False,
                                                          "touchRotate": False})],
-             initial_view_state=pdk.ViewState(latitude=lat, longitude=lon, min_zoom=-1, max_zoom=10,
+             initial_view_state=pdk.ViewState(latitude=lat, longitude=lon, min_zoom=-0.65, max_zoom=10,
                                               zoom=phone_zoom if phone else zoom),
              tooltip=False),
-    height=380 if phone else 500, key="map_chart", on_select="rerun",
+    height=300 if phone else 500, key="map_chart", on_select="rerun",
     selection_mode="single-object")
 if not focus:
     map_area.markdown(" &nbsp; ".join(
