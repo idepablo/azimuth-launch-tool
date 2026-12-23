@@ -97,6 +97,21 @@ models:
                 to: ref('dim_launch_site')
                 field: location_key
 
+  - name: mart_launch_map
+    description: >
+      Orbital attempts with a known outcome by place, year and provider, with
+      the position of each place. Sea platforms and air launches keep their
+      own positions instead of an average.
+    columns:
+      - name: place_name
+        tests:
+          - not_null
+      - name: region
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['United States', 'Soviet Union and Russia', 'China', 'Europe', 'Everyone else']
+
   - name: mart_cadence_yearly
     description: >
       Orbital launch attempts per year and provider, with the three-way

@@ -24,6 +24,7 @@ TABLES = {
                is_outcome_known, is_success
         FROM azimuth.gold.fct_launches
     """,
+    "mart_launch_map": "SELECT * FROM azimuth.gold.mart_launch_map",
     "mart_cadence_yearly": "SELECT * FROM azimuth.gold.mart_cadence_yearly",
     "mart_market_share_yearly": "SELECT * FROM azimuth.gold.mart_market_share_yearly",
     "mart_maturation": "SELECT * FROM azimuth.gold.mart_maturation",
