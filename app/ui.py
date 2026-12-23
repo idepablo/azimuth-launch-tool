@@ -100,6 +100,36 @@ def short(name):
     return SHORT_NAMES.get(name, name)
 
 
+SHORT_PLACES = {
+    "Cape Canaveral SFS, FL, USA": "Cape Canaveral",
+    "Kennedy Space Center, FL, USA": "Kennedy Space Center",
+    "Vandenberg SFB, CA, USA": "Vandenberg",
+    "Jiuquan Satellite Launch Center, People's Republic of China": "Jiuquan",
+    "Xichang Satellite Launch Center, People's Republic of China": "Xichang",
+    "Taiyuan Satellite Launch Center, People's Republic of China": "Taiyuan",
+    "Wenchang Space Launch Site, People's Republic of China": "Wenchang",
+    "Plesetsk Cosmodrome, Russian Federation": "Plesetsk",
+    "Baikonur Cosmodrome, Republic of Kazakhstan": "Baikonur",
+    "Vostochny Cosmodrome, Siberia, Russian Federation": "Vostochny",
+    "Svobodny Cosmodrome, Russian Federation": "Svobodny",
+    "Guiana Space Centre, French Guiana": "French Guiana",
+    "Rocket Lab Launch Complex 1, Mahia Peninsula, New Zealand": "Mahia, New Zealand",
+    "Wallops Flight Facility, Virginia, USA": "Wallops",
+    "SpaceX Starbase, TX, USA": "Starbase",
+    "Ronald Reagan Ballistic Missile Defense Test Site, Kwajalein Atoll, Marshall Islands":
+        "Kwajalein Atoll",
+    "Interarmy Special Vehicles Test Centre, French Algeria": "Hammaguir, Algeria",
+    "Sea Launch platform, Pacific": "Sea Launch platform, Pacific",
+    "Submarine, Barents Sea": "Submarine, Barents Sea",
+    "Offshore platform, South Korea": "Offshore platform, South Korea",
+}
+
+
+def short_place(name):
+    """Short name for a launch site: its own name without the region and country."""
+    return SHORT_PLACES.get(name) or name.split(",")[0].strip()
+
+
 WHOLE_MARKET = "Whole market"
 NEUTRAL = [BLUE, LIGHT, "#3FB68B", "#C38BFF", "#E46F6F", "#7D8B99", "#F7D774"]  # no amber
 

@@ -1,6 +1,11 @@
 """Release notes shown under "What's new" in the app. Newest first."""
 
 RELEASES = [
+    ("1.3", "December 2026", [
+        "New page: Launch Map. Every orbital launch since 1957 on a world map, year by year or as "
+        "a running total, for the whole market or one provider.",
+        "Ask AZIMUTH can answer questions about launch sites.",
+    ]),
     ("1.2", "December 2026", [
         "Different rockets that share a brand name now have their own record. Falcon Heavy is no "
         "longer counted together with Falcon 1, nor LVM3 with GSLV. The same goes for Naro-1 and "

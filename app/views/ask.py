@@ -37,7 +37,7 @@ EXAMPLES = [
     "¿Cuántos lanzamientos hizo China cada año desde 2015?",
 ]
 OUT_OF_SCOPE = ("Sorry, that is outside what AZIMUTH can answer. I can only answer questions "
-                "about the launches, providers and vehicles in this app: counts, success rates, "
+                "about the launches, providers, vehicles and launch sites in this app: counts, success rates, "
                 "reliability, cadence and market share.")
 
 ui.header("Ask AZIMUTH",

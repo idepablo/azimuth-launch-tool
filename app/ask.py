@@ -58,6 +58,13 @@ yearly_share: orbital attempts per provider per year.
 debut_curve: success rate by how far into its life a vehicle is.
   lens, era ('all' or an era), flight_band (e.g. '1', '6-10', '101+'), flight_band_start,
   vehicles, attempts, successes, success_rate (0 to 1).
+
+launch_sites: orbital attempts with a known outcome by place, year and provider. Use it for any
+question about where launches happen; add up attempts over the years or providers needed.
+  place (e.g. 'Cape Canaveral', 'Kennedy Space Center', 'Vandenberg', 'Baikonur', 'Plesetsk',
+  'French Guiana', 'Jiuquan', 'Starbase'), full_name (with region and country), place_type
+  ('site', 'sea', 'air'), run_by ('United States', 'Soviet Union and Russia', 'China', 'Europe',
+  'Everyone else'), latitude, longitude, launch_year, provider, attempts, successes.
 """
 
 RULES = """
@@ -77,7 +84,7 @@ AZIMUTH definitions, which every query must follow:
   behind it (for example the rows that make up a total).
 
 Scope: only questions answerable from these tables are in scope: launches, providers, vehicles,
-reliability, cadence and market share. Out of scope: anything needing other data (payloads,
+reliability, launch sites, cadence and market share. Out of scope: anything needing other data (payloads,
 customers, prices, costs, mission details beyond the name, reasons for a failure, people, news,
 predictions or opinions), and anything unrelated to space launches.
 """
@@ -117,7 +124,7 @@ def _client():
 
 
 def tables():
-    """The four question-facing tables, built from the snapshot."""
+    """The five question-facing tables, built from the snapshot."""
     launches = data.table("fct_launches")
     vehicles = data.table("dim_vehicle")[["vehicle_key", "vehicle_full_name", "family_name"]]
     providers = data.table("dim_provider")[["provider_key", "provider_name"]]
@@ -157,8 +164,16 @@ def tables():
         "lens", "era", "flight_band", "flight_band_start", "vehicles", "attempts", "successes",
         "success_rate"]]
 
+    sites = data.table("mart_launch_map")
+    names = data.table("dim_provider").set_index("provider_key")["provider_name"]
+    sites_t = sites.assign(
+        place=sites["place_name"].map(ui.short_place), full_name=sites["place_name"],
+        run_by=sites["region"], provider=sites["provider_key"].map(names).map(ui.short))[[
+            "place", "full_name", "place_type", "run_by", "latitude", "longitude", "launch_year",
+            "provider", "attempts", "successes"]]
+
     return {"launches": launches_t, "vehicles": vehicles_t, "yearly_share": share_t,
-            "debut_curve": debut_t}
+            "debut_curve": debut_t, "launch_sites": sites_t}
 
 
 def run_sql(sql, frames):

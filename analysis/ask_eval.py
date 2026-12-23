@@ -83,6 +83,11 @@ QUESTIONS = [
      "select partial_failures from vehicles where lens='family' and vehicle='Falcon 9'"),
     ("How many vehicle families made their first orbital flight in 2025?",
      "select count(*) from vehicles where lens='family' and year(first_flight_at)=2025"),
+    # --- launch sites ---------------------------------------------------------------
+    ("Which launch site has had the most orbital launches ever?",
+     "select place from launch_sites group by 1 order by sum(attempts) desc limit 1"),
+    ("How many orbital launches were there from Vandenberg in 2025?",
+     "select sum(attempts) from launch_sites where place='Vandenberg' and launch_year=2025"),
     # --- benchmarks -----------------------------------------------------------------
     ("Across all vehicles, what share of first flights succeed, counting by family?",
      "select success_rate from debut_curve where lens='family' and era='all' and flight_band='1'"),
