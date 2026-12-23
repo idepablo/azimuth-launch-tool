@@ -121,12 +121,14 @@ def rgb(color, alpha):
     return [int(color[k:k + 2], 16) for k in (1, 3, 5)] + [alpha]
 
 
-picked_before = st.session_state.get("map_place")
+# the circle tapped, if any; known before drawing, so the pop-up comes in the same run
+state = st.session_state.get("map_chart") or {}
+tapped = ((state.get("selection") or {}).get("objects") or {}).get("places") or []
+place = tapped[0]["place"] if tapped else None
 spots["radius"] = radius(spots[column])
 spots["fill"] = [rgb(ui.AMBER if focus else REGIONS[r], 190) for r in spots["region"]]
-spots["line"] = [[0, 0, 0, 0] if a == 0 else [255, 255, 255, 255] if p == picked_before
+spots["line"] = [[0, 0, 0, 0] if a == 0 else [255, 255, 255, 255] if p == place
                  else rgb("#0D1117", 160) for p, a in zip(spots["place"], spots[column])]
-spots["tip"] = [f"{p}: {int(a):,}" for p, a in zip(spots["place"], spots[column])]
 
 layers = []
 if focus:  # everyone's launches behind, in gray
@@ -136,14 +138,33 @@ if focus:  # everyone's launches behind, in gray
         get_radius="radius", radius_units="'pixels'", get_fill_color=rgb(ui.MUTED, 70)))
 layers.append(pdk.Layer(
     "ScatterplotLayer", id="places", pickable=True, get_position=["longitude", "latitude"],
-    data=spots[["place", "longitude", "latitude", "radius", "fill", "line", "tip"]],
+    # places without launches are moved out of reach, or an invisible one could be picked
+    data=spots.assign(latitude=spots["latitude"].where(spots[column] > 0, -85))[
+        ["place", "longitude", "latitude", "radius", "fill", "line"]],
     get_radius="radius", radius_units="'pixels'", get_fill_color="fill", stroked=True,
     get_line_color="line", get_line_width=2, line_width_units="'pixels'"))
+
+
+def popup_text(name):
+    """What the pop-up says: total, successes and the providers with most launches."""
+    here = picked[picked["place"] == name]
+    if here.empty:
+        return f"{name}\nNo orbital attempts\n{when}"
+    who = here.groupby("provider")["attempts"].sum().sort_values(ascending=False)
+    if focus in who.index:   # the focus provider first
+        who = pd.concat([who[[focus]], who.drop(focus)])
+    count, ok = int(here["attempts"].sum()), int(here["successes"].sum())
+    lines = [name, f"{count:,} attempt{'s' if count != 1 else ''}, {ok:,} successful", ""]
+    lines += [f"{p if len(p) <= 24 else p[:23] + '…'}  {a:,}" for p, a in who.head(4).items()]
+    if len(who) > 4:
+        lines.append(f"{len(who) - 4} more  {who.iloc[4:].sum():,}")
+    return "\n".join(lines)
+
 
 VIEWS = {  # latitude, longitude, zoom on a computer, zoom on a phone
     "World": (25, 25, 0.9, -0.55),
     "US": (33, -98, 3.0, 2.0),
-    "Florida": (28.55, -80.59, 8.5, 8.0),
+    "Florida": (28.55, -80.85, 8.5, 8.0),
     "Russia": (54, 75, 2.2, 1.0),
     "China": (32, 112, 3.4, 2.7),
     "Japan and Korea": (35, 131, 4.2, 3.8),
@@ -152,40 +173,36 @@ map_area.subheader(f"Orbital launches, {when}")
 zone = map_area.pills("Go to", list(VIEWS), key="map_zone", default="World",
                       label_visibility="collapsed") or "World"
 lat, lon, zoom, phone_zoom = VIEWS[zone]
-event = map_area.pydeck_chart(
+if place:
+    spot = spots[spots["place"] == place].iloc[0]
+    side = 1 if spot["longitude"] < lon else -1   # opens toward the middle of the map
+    text = popup_text(place)
+    # in a list of its own: Streamlit fades every layer that is not picked, except nested ones
+    layers.append([pdk.Layer(
+        "TextLayer", id="popup", data=[{"at": [spot["longitude"], spot["latitude"]], "text": text}],
+        get_position="at", get_text="text", get_size=14, get_color=[230, 237, 243, 255],
+        font_family="'Source Sans Pro, Helvetica, Arial, sans-serif'", line_height=1.35,
+        character_set="'auto'",
+        font_settings={"fontSize": 42},   # drawn at three times its size: sharp on phones
+        get_text_anchor="'start'" if side > 0 else "'end'", get_alignment_baseline="'center'",
+        get_pixel_offset=[int(side * (spot["radius"] + 20)), 0], background=True,
+        get_background_color=[21, 27, 35, 245], get_border_color=[242, 163, 58, 255],
+        get_border_width=1.5, background_padding=[12, 10], background_border_radius=8)])
+map_area.pydeck_chart(
     pdk.Deck(layers=layers, map_style="dark",
              views=[pdk.View(type="MapView", controller={"scrollZoom": False, "dragRotate": False,
                                                          "touchRotate": False})],
              initial_view_state=pdk.ViewState(latitude=lat, longitude=lon, min_zoom=-1, max_zoom=10,
                                               zoom=phone_zoom if phone else zoom),
-             tooltip=None if phone else {"text": "{tip}"}),
+             tooltip=False),
     height=380 if phone else 500, key="map_chart", on_select="rerun",
     selection_mode="single-object")
 if not focus:
     map_area.markdown(" &nbsp; ".join(
         f'<span style="white-space:nowrap"><span style="color:{color}">&#9679;</span> {region}</span>'
         for region, color in REGIONS.items()), unsafe_allow_html=True)
-chosen = event.selection["objects"].get("places") or []
-if chosen and chosen[0]["place"] != picked_before:
-    # kept while the year changes, to follow one place through time; drawn with a white
-    # outline, which needs one more run
-    st.session_state["map_place"] = chosen[0]["place"]
-    st.rerun()
-place = st.session_state.get("map_place")
-if place:
-    here = picked[picked["place"] == place]
-    if here.empty:
-        map_area.markdown(f"**{place}:** no orbital attempts, {when}.")
-    else:
-        who = here.groupby("provider")["attempts"].sum().sort_values(ascending=False)
-        listed_who = ", ".join(f"{p} {a:,}" for p, a in who.head(4).items())
-        others = f" and {who.iloc[4:].sum():,} by others" if len(who) > 4 else ""
-        count, ok = int(here["attempts"].sum()), int(here["successes"].sum())
-        map_area.markdown(f"**{place}, {when}:** {count:,} attempt{'s' if count != 1 else ''}, "
-                          f"{ok:,} successful. {listed_who}{others}.")
-else:
-    map_area.markdown("Tap or click a circle to see who launched from there. Pinch or double-tap to "
-                      "zoom, or use the buttons above the map.")
+map_area.markdown("Tap or click a circle to see who launched from there, and anywhere else to close it. "
+                  "Pinch or double-tap to zoom, or use the buttons above the map.")
 map_area.caption("Bigger circle, more launches. "
            + (f"{focus} in amber, all other launches in gray. " if focus else
               "Colors show who runs the site, so Baikonur, in Kazakhstan, counts with the Soviet "
