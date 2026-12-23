@@ -2,6 +2,7 @@
 from datetime import datetime
 
 import altair as alt
+import pandas as pd
 import streamlit as st
 
 import changelog
@@ -152,6 +153,42 @@ def _unit_providers(lens, snapshot):
     unit = "family_name" if lens == "family" else "vehicle_key"
     latest = df.sort_values("launched_at").drop_duplicates(unit, keep="last")
     return dict(zip(latest[unit].astype(str), latest["provider_name"].map(short)))
+
+
+OUTCOMES = {"success": "Success", "failure": "Failure", "partial_failure": "Partial failure"}
+
+
+def orbital_launches():
+    """Every orbital attempt with a known outcome, oldest first, with readable names."""
+    return _orbital_launches(data.version())
+
+
+@st.cache_data(max_entries=2, show_spinner=False)
+def _orbital_launches(snapshot):
+    df = data.table("fct_launches")
+    df = df[(df["scope_class"] == "orbital") & df["is_outcome_known"]]
+    names = data.table("dim_provider").set_index("provider_key")["provider_name"].map(short)
+    families = data.table("dim_vehicle").set_index("vehicle_key")["family_name"]
+    success = df["is_success"].fillna(False).astype(bool)
+    partial = df["status_name"].fillna("").str.contains("partial", case=False)
+    outcome = pd.Series("failure", index=df.index).mask(partial, "partial_failure") \
+        .mask(success, "success")
+    return pd.DataFrame({
+        "launch_id": df["launch_id"], "launch_name": df["launch_name"],
+        "launched_at": df["launched_at"], "year": df["launched_at"].dt.year,
+        "provider": df["provider_key"].map(names), "family": df["vehicle_key"].map(families),
+        "outcome": outcome}).sort_values("launched_at").reset_index(drop=True)
+
+
+def a_year_earlier(moment):
+    """Same date in the previous year, to compare a year in progress fairly."""
+    return moment - pd.DateOffset(years=1)
+
+
+def success_streaks(launches):
+    """For each launch, how many successes in a row there had been up to and including it."""
+    ok = launches["outcome"] == "success"
+    return launches.assign(streak=ok.groupby((~ok).cumsum()).cumsum().astype(int))
 
 
 def provider_of(lens, unit_key):

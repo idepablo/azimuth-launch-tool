@@ -37,13 +37,10 @@ successes = int(this_year["successes"].sum())
 versus = str(year - 1)
 if year in partial_years:
     # a year in progress is compared with last year up to the same date, not all of it
-    launches = data.table("fct_launches")
-    launches = launches[(launches["scope_class"] == "orbital") & launches["is_outcome_known"]]
-    cutoff = launches["launched_at"].max() - pd.DateOffset(years=1)
-    earlier = launches[(launches["launched_at"].dt.year == year - 1)
-                       & (launches["launched_at"] <= cutoff)]
-    names = data.table("dim_provider").set_index("provider_key")["provider_name"].map(ui.short)
-    last_year = earlier["provider_key"].map(names).value_counts() \
+    launches = ui.orbital_launches()
+    cutoff = ui.a_year_earlier(launches["launched_at"].max())
+    earlier = launches[(launches["year"] == year - 1) & (launches["launched_at"] <= cutoff)]
+    last_year = earlier["provider"].value_counts() \
         .rename_axis("provider_name").reset_index(name="attempts")
     versus = f"{cutoff.strftime('%d %b %Y')}"
 prev_attempts = int(last_year["attempts"].sum())

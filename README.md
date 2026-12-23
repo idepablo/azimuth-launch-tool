@@ -27,6 +27,8 @@ AZIMUTH ingests global launch data, models it into a clean analytical layer, and
 - **Market Overview:** the KPI dashboard.
 - **The Maturation Race:** every vehicle's reliability and cadence aligned to flight #1, with uncertainty bands.
 - **Scenario Simulator:** what-if projections of a vehicle's future market position.
+- **Launch Map**: every orbital launch since 1957 on a world map, by year or as a running total.
+- **Year in Review**: any year's totals, new rockets, milestones and failures, plus all-time records.
 - **Ask AZIMUTH**: plain-language questions answered from the app's own data.
 
 The platform is provider-agnostic: it models the whole market and lets any vehicle be set as the focus.
