@@ -15,7 +15,7 @@ import time
 from playwright.sync_api import sync_playwright
 
 URL = sys.argv[1] if len(sys.argv) > 1 else "https://azimuth-launch.streamlit.app/"
-LOADED_TEXT = "Market Overview"   # shown by the app once it is running
+LOADED_TEXT = "Data through"   # in the footer, so only there if the page ran to the end
 WAKE_BUTTON = "Yes, get this app back up!"
 
 
