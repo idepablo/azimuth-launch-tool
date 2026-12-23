@@ -4,8 +4,8 @@ RELEASES = [
     ("1.4", "December 2026", [
         "New page: Year in Review. Any year since 1957 on one page: totals, new rockets, "
         "milestones and failures, with the all-time records at the end.",
-        "The Launch Map works properly on phones: tap a circle to see who launched from there, "
-        "and move one year at a time.",
+        "The Launch Map can be zoomed and moved, with buttons to jump to the US, Florida, Russia, "
+        "China, or Japan and Korea. Tap or click a circle to see who launched from there.",
         "The map, simulator and year controls no longer miss quick taps.",
     ]),
     ("1.3", "December 2026", [

@@ -1,17 +1,12 @@
 """Launch Map: where orbital launches happen, year by year since 1957."""
-import json
-from pathlib import Path
-
 import altair as alt
 import pandas as pd
+import pydeck as pdk
 import streamlit as st
 
 import data
 import ui
 
-# coastlines: Natural Earth, public domain, packaged by world-atlas,
-# with Antarctica removed (no launches, and it takes a fifth of the map)
-LAND = json.loads((Path(__file__).parent.parent / "assets" / "land-110m.json").read_text())
 REGIONS = {
     "United States": ui.BLUE,
     "Soviet Union and Russia": "#E46F6F",
@@ -106,46 +101,76 @@ elif len(by_place):
 # years can be compared; the running total needs a scale of its own
 biggest = (places.groupby("place")["attempts"].sum().max() if total
            else places.groupby(["place", "launch_year"])["attempts"].sum().max())
-size = alt.Scale(domain=[0, int(biggest)], range=[0, 700 if phone else 2600])
-order = list(REGIONS)
+largest = 20 if phone else 34   # radius in pixels; circles keep their size when zooming in
 
-land = alt.Chart(alt.InlineData(values=LAND, format=alt.TopoDataFormat(
-    type="topojson", feature="land"))).mark_geoshape(fill="#1C2530", stroke="#33404F",
-                                                     strokeWidth=0.6, tooltip=None)
-tips = [alt.Tooltip("place:N", title="Place"), alt.Tooltip("attempts:Q", title="Attempts", format=","),
-        alt.Tooltip("successes:Q", title="Successes", format=",")]
-points = alt.Chart(by_place)
-# tapping or clicking near a circle picks that place; its details show below the map
-pick = alt.selection_point(name="place", fields=["place"], on="click", nearest=True, empty=False)
-outline = {"stroke": alt.condition(pick, alt.value("#FFFFFF"), alt.value("transparent"))}
-if focus:
-    everyone = points.mark_circle(color=ui.MUTED, opacity=0.25, strokeWidth=2).encode(
-        longitude="longitude:Q", latitude="latitude:Q",
-        size=alt.Size("attempts:Q", scale=size, legend=None), tooltip=tips,
-        **outline).add_params(pick)
-    own = alt.Chart(by_place[by_place["focus_attempts"] > 0]).mark_circle(
-        color=ui.AMBER, opacity=0.8, stroke=ui.AMBER, strokeWidth=1.5).encode(
-        longitude="longitude:Q", latitude="latitude:Q",
-        size=alt.Size("focus_attempts:Q", scale=size, legend=None),
-        tooltip=[alt.Tooltip("place:N", title="Place"),
-                 alt.Tooltip("focus_attempts:Q", title=f"{focus} attempts", format=","),
-                 alt.Tooltip("attempts:Q", title="All providers", format=",")])
-    chart = alt.layer(land, everyone, own)
-else:
-    circles = points.mark_circle(opacity=0.7, strokeWidth=2).encode(
-        longitude="longitude:Q", latitude="latitude:Q",
-        size=alt.Size("attempts:Q", scale=size, legend=None),
-        color=alt.Color("region:N", scale=alt.Scale(domain=order, range=list(REGIONS.values()))),
-        tooltip=tips, **outline).add_params(pick)
-    chart = alt.layer(land, circles)
+# every place is always in the list, in the same order, so the map keeps its zoom and the
+# picked circle when the year changes; places with no launches are drawn with no size
+column = "focus_attempts" if focus else "attempts"
+spots = places.groupby(keys, as_index=False)["attempts"].sum() \
+    .sort_values("attempts", ascending=False)[keys].reset_index(drop=True)
+spots = spots.merge(by_place.drop(columns=["region", "latitude", "longitude"]), on="place",
+                    how="left").fillna({"attempts": 0, "successes": 0, "focus_attempts": 0})
 
+
+def radius(values):
+    size = largest * (values / biggest) ** 0.5
+    return size.clip(lower=6 if phone else 5).where(values > 0, 0)
+
+
+def rgb(color, alpha):
+    return [int(color[k:k + 2], 16) for k in (1, 3, 5)] + [alpha]
+
+
+picked_before = st.session_state.get("map_place")
+spots["radius"] = radius(spots[column])
+spots["fill"] = [rgb(ui.AMBER if focus else REGIONS[r], 190) for r in spots["region"]]
+spots["line"] = [[0, 0, 0, 0] if a == 0 else [255, 255, 255, 255] if p == picked_before
+                 else rgb("#0D1117", 160) for p, a in zip(spots["place"], spots[column])]
+spots["tip"] = [f"{p}: {int(a):,}" for p, a in zip(spots["place"], spots[column])]
+
+layers = []
+if focus:  # everyone's launches behind, in gray
+    layers.append(pdk.Layer(
+        "ScatterplotLayer", id="everyone", get_position=["longitude", "latitude"],
+        data=spots.assign(radius=radius(spots["attempts"]))[["longitude", "latitude", "radius"]],
+        get_radius="radius", radius_units="'pixels'", get_fill_color=rgb(ui.MUTED, 70)))
+layers.append(pdk.Layer(
+    "ScatterplotLayer", id="places", pickable=True, get_position=["longitude", "latitude"],
+    data=spots[["place", "longitude", "latitude", "radius", "fill", "line", "tip"]],
+    get_radius="radius", radius_units="'pixels'", get_fill_color="fill", stroked=True,
+    get_line_color="line", get_line_width=2, line_width_units="'pixels'"))
+
+VIEWS = {  # latitude, longitude, zoom on a computer, zoom on a phone
+    "World": (25, 25, 0.9, -0.55),
+    "US": (33, -98, 3.0, 2.0),
+    "Florida": (28.55, -80.59, 8.5, 8.0),
+    "Russia": (54, 75, 2.2, 1.0),
+    "China": (32, 112, 3.4, 2.7),
+    "Japan and Korea": (35, 131, 4.2, 3.8),
+}
 map_area.subheader(f"Orbital launches, {when}")
-event = map_area.altair_chart(ui.style(chart.project(type="equalEarth"), 230 if phone else 480),
-                              width="stretch", theme=None, key="map_chart", on_select="rerun",
-                              selection_mode="place")
-chosen = event.selection.get("place") or []
-if chosen:  # kept while the year changes, to follow one place through time
+zone = map_area.pills("Go to", list(VIEWS), key="map_zone", default="World",
+                      label_visibility="collapsed") or "World"
+lat, lon, zoom, phone_zoom = VIEWS[zone]
+event = map_area.pydeck_chart(
+    pdk.Deck(layers=layers, map_style="dark",
+             views=[pdk.View(type="MapView", controller={"scrollZoom": False, "dragRotate": False,
+                                                         "touchRotate": False})],
+             initial_view_state=pdk.ViewState(latitude=lat, longitude=lon, min_zoom=-1, max_zoom=10,
+                                              zoom=phone_zoom if phone else zoom),
+             tooltip=None if phone else {"text": "{tip}"}),
+    height=380 if phone else 500, key="map_chart", on_select="rerun",
+    selection_mode="single-object")
+if not focus:
+    map_area.markdown(" &nbsp; ".join(
+        f'<span style="white-space:nowrap"><span style="color:{color}">&#9679;</span> {region}</span>'
+        for region, color in REGIONS.items()), unsafe_allow_html=True)
+chosen = event.selection["objects"].get("places") or []
+if chosen and chosen[0]["place"] != picked_before:
+    # kept while the year changes, to follow one place through time; drawn with a white
+    # outline, which needs one more run
     st.session_state["map_place"] = chosen[0]["place"]
+    st.rerun()
 place = st.session_state.get("map_place")
 if place:
     here = picked[picked["place"] == place]
@@ -156,16 +181,19 @@ if place:
         listed_who = ", ".join(f"{p} {a:,}" for p, a in who.head(4).items())
         others = f" and {who.iloc[4:].sum():,} by others" if len(who) > 4 else ""
         count, ok = int(here["attempts"].sum()), int(here["successes"].sum())
-        map_area.markdown(f"**{place}, {when}:** {count:,} attempt{'s' if count != 1 else ''}, {ok:,} "
-                    f"successful. {listed_who}{others}.")
+        map_area.markdown(f"**{place}, {when}:** {count:,} attempt{'s' if count != 1 else ''}, "
+                          f"{ok:,} successful. {listed_who}{others}.")
 else:
-    map_area.markdown("Tap or click a circle to see who launched from there.")
+    map_area.markdown("Tap or click a circle to see who launched from there. Pinch or double-tap to "
+                      "zoom, or use the buttons above the map.")
 map_area.caption("Bigger circle, more launches. "
            + (f"{focus} in amber, all other launches in gray. " if focus else
               "Colors show who runs the site, so Baikonur, in Kazakhstan, counts with the Soviet "
               "Union and Russia. ")
            + "Air launches are placed at the "
            "base the aircraft flew from or near.")
+
+order = list(REGIONS)
 
 # ---- through the years ------------------------------------------------------------
 left, right = st.columns([3, 2], gap="large")
@@ -190,7 +218,6 @@ with left:
 
 with right:
     st.subheader(f"Busiest places, {when}")
-    column = "focus_attempts" if focus else "attempts"
     listed = by_place[by_place[column] > 0].sort_values(column, ascending=False)
     if listed.empty:
         st.info(f"{focus or 'Nobody'} had no orbital attempts in {when}.")
