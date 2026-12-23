@@ -1,12 +1,19 @@
 name: keep awake
 
-# Opens the Streamlit app in a browser every 6 hours, so it never reaches the
-# 12 hours without visitors after which Streamlit Community Cloud puts it to
-# sleep. If it is asleep anyway, it wakes it up (scripts/keep_awake.py).
+# Opens the Streamlit app in a browser, so it does not reach the 12 hours
+# without visitors after which Streamlit Community Cloud puts it to sleep. If
+# it is asleep anyway, it wakes it up (scripts/keep_awake.py).
+#
+# Scheduled hourly on purpose: GitHub delays or drops scheduled runs. At every
+# 6 hours, about half never ran and gaps reached 28 hours.
 on:
   schedule:
-    - cron: "41 */6 * * *"   # every 6 hours
+    - cron: "41 * * * *"   # hourly
   workflow_dispatch:
+
+concurrency:
+  group: keep-awake
+  cancel-in-progress: false
 
 jobs:
   visit:

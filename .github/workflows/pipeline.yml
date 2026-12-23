@@ -124,8 +124,15 @@ jobs:
         continue-on-error: true
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          EVENT: ${{ github.event_name }}
+          LATEST_RESULT: https://raw.githubusercontent.com/${{ github.repository }}/data/ask_eval.json
         run: |
-          if [ -n "$ANTHROPIC_API_KEY" ]; then
+          # it shares the API budget with the app's visitors, so scheduled runs
+          # take it on Mondays only and otherwise keep the latest result
+          if [ "$EVENT" = "schedule" ] && [ "$(date -u +%u)" != "1" ] \
+             && curl -sSf -o snapshot/ask_eval.json "$LATEST_RESULT"; then
+            echo "Kept the latest exam result"
+          elif [ -n "$ANTHROPIC_API_KEY" ]; then
             pip install -r app/requirements.txt
             python analysis/ask_eval.py snapshot snapshot/ask_eval.json
           else

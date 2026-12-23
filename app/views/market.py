@@ -10,6 +10,7 @@ import streamlit as st
 import data
 import ui
 
+ui.whats_new("market_whats_new")
 ui.header("Market Overview",
           "Orbital launch attempts with a known outcome, every provider, 1957 to today.")
 
@@ -33,6 +34,18 @@ last_year = share[share["launch_year"] == year - 1]
 
 attempts = int(this_year["attempts"].sum())
 successes = int(this_year["successes"].sum())
+versus = str(year - 1)
+if year in partial_years:
+    # a year in progress is compared with last year up to the same date, not all of it
+    launches = data.table("fct_launches")
+    launches = launches[(launches["scope_class"] == "orbital") & launches["is_outcome_known"]]
+    cutoff = launches["launched_at"].max() - pd.DateOffset(years=1)
+    earlier = launches[(launches["launched_at"].dt.year == year - 1)
+                       & (launches["launched_at"] <= cutoff)]
+    names = data.table("dim_provider").set_index("provider_key")["provider_name"].map(ui.short)
+    last_year = earlier["provider_key"].map(names).value_counts() \
+        .rename_axis("provider_name").reset_index(name="attempts")
+    versus = f"{cutoff.strftime('%d %b %Y')}"
 prev_attempts = int(last_year["attempts"].sum())
 leader = this_year.iloc[0]
 
@@ -51,8 +64,7 @@ if focus:
             if len(mine) else None)
 
     c1.metric(f"{focus} orbital attempts", f"{n:,}",
-              delta=f"{n - n_prev:+,} vs {year - 1}" if (n or n_prev) else None,
-              delta_color="off" if year in partial_years else "normal")
+              delta=f"{n - n_prev:+,} vs {versus}" if (n or n_prev) else None)
     c1.caption(f"All providers: {attempts:,}")
     c2.metric(f"{focus} success rate", ui.pct(ok / n) if n else "n/a",
               help=f"{ok} of {n} attempts fully successful. Partial failures do not count.")
@@ -65,8 +77,7 @@ if focus:
 else:
     top_two = this_year.head(2)["share_of_attempts"].sum()
     c1.metric("Orbital attempts", f"{attempts:,}",
-              delta=f"{attempts - prev_attempts:+,} vs {year - 1}" if prev_attempts else None,
-              delta_color="off" if year in partial_years else "normal")
+              delta=f"{attempts - prev_attempts:+,} vs {versus}" if prev_attempts else None)
     c1.caption("All providers")
     c2.metric("Success rate", ui.pct(market_rate), help="Full successes divided by attempts. "
               "Partial failures do not count as successes.")
@@ -78,7 +89,8 @@ else:
               help=f"The two largest account for {ui.pct(top_two)} of attempts.")
 
 if year in partial_years:
-    st.caption(f"{year} is a partial year, through {ui.data_as_of()}.")
+    st.caption(f"{year} is still in progress, with data through {ui.data_as_of()}. The change is "
+               f"against {year - 1} up to the same date.")
 
 # ---- cadence by provider ---------------------------------------------------
 left, right = st.columns([3, 2], gap="large")

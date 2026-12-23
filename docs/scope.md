@@ -218,6 +218,9 @@ The family used for analysis is the most specific one. It is resolved in `stg_ve
 1. A reviewed override from `seeds/family_overrides.csv`, used for three Soyuz records the source
    lists with no family (Soyuz-U, Soyuz FG, Soyuz-FG Fregat). This also settles the Soyuz U /
    Soyuz-U duplicate: the two records stay separate configurations but share a family.
+   It also splits names under which the source groups different rockets: Falcon 1 and Falcon Heavy
+   (both "Falcon"), GSLV and LVM3, Naro-1 and Nuri, Zhuque-1, 2 and 3, Smart Dragon 1 and 3, and
+   Saturn I and Saturn V. A new version of the same rocket stays in its family.
 2. Otherwise, the most specific family in the source hierarchy. When there are two candidates
    (Minotaur-C), the one with a parent wins, then the longer and more specific name.
 3. Otherwise, the configuration's own name. 53 configurations, such as Space Shuttle and Electron,
@@ -543,5 +546,6 @@ verified.
 | 2026-10-26 | Phase 5: daily incremental refresh with page-by-page merge, completeness check against the API count (gap closed), source freshness, and a warning path for vehicles new since the last seed review. Pallas-1 added to the seed. |
 | 2026-10-26 | Simulator backtest added (five cutoffs, three checks), rerun on every deploy and shown on the app's Methodology page. |
 | 2026-10-26 | Ask AZIMUTH: question to SQL over the snapshot in a sandboxed DuckDB, out-of-scope handling with reports by email, per-visit limit, and a 36-question exam run after every deploy. |
+| 2026-12-22 | Families split where the source groups different rockets under one name (Falcon Heavy is now 14 of 14, not 16 of 19 with Falcon 1). Market figures unchanged. Ask AZIMUTH queries limited in time and memory, with a daily limit across visitors; its exam runs weekly and on code changes instead of daily. A year in progress is compared with the previous one to the same date. Release notes added to the app. |
 | 2026-11-15 | New vehicles classified automatically from their family or launch orbits; suborbital never decided automatically. Tested on all 487 hand-classified vehicles: 456 correct, 31 left waiting, none wrong. |
 | 2026-11-14 | Daily refresh moved from Databricks to DuckDB in GitHub Actions after Free Edition stopped starting compute for scheduled runs; same dbt project with five engine-specific macros, bronze as parquet on a `bronze` branch, output verified identical before switching. |

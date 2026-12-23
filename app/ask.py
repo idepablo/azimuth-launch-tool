@@ -17,6 +17,7 @@ the data the rest of the app shows.
 """
 import json
 import os
+import threading
 
 import duckdb
 import pandas as pd
@@ -26,6 +27,8 @@ import ui
 
 MODEL = "claude-haiku-5-5"
 MAX_ROWS = 50
+QUERY_SECONDS = 8        # a query still running after this is stopped
+QUERY_MEMORY = "256MB"   # most a single query may use
 
 SCHEMA = """
 Tables (DuckDB SQL). Provider names are short forms: SpaceX, CASC, Roscosmos, Rocket Lab,
@@ -160,15 +163,23 @@ def tables():
 
 def run_sql(sql, frames):
     """Run one SELECT in a DuckDB that cannot touch files, the network or anything else."""
-    con = duckdb.connect(config={"enable_external_access": False})
+    con = duckdb.connect(config={"enable_external_access": False, "threads": 1,
+                                 "memory_limit": QUERY_MEMORY})
+    stopper = threading.Timer(QUERY_SECONDS, con.interrupt)
     try:
         statements = con.extract_statements(sql)
         if len(statements) != 1 or statements[0].type != duckdb.StatementType.SELECT:
             raise AskError("Only a single SELECT query is allowed.")
         for name, frame in frames.items():
             con.register(name, frame)
-        return con.execute(sql).fetchdf().head(MAX_ROWS)
+        stopper.start()
+        try:
+            # the limit is part of the query, so a huge result is never built
+            return con.sql(sql).limit(MAX_ROWS).df()
+        except duckdb.InterruptException:
+            raise AskError(f"The query took more than {QUERY_SECONDS} seconds. Write a simpler one.")
     finally:
+        stopper.cancel()
         con.close()
 
 

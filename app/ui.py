@@ -4,6 +4,7 @@ from datetime import datetime
 import altair as alt
 import streamlit as st
 
+import changelog
 import data
 
 AMBER = "#F2A33A"   # the focus vehicle / highlight
@@ -47,6 +48,21 @@ def footer():
     st.caption(status)
     st.caption("© 2026 Ignacio de Pablo. All rights reserved. "
                "Launch data © The Space Devs, used with attribution.")
+    whats_new("footer_whats_new")
+
+
+@st.dialog("What's new in AZIMUTH", width="medium")
+def _whats_new_dialog():
+    for version, when, changes in changelog.RELEASES:
+        st.markdown(f"**Version {version}** · {when}\n\n"
+                    + "\n".join(f"- {change}" for change in changes))
+
+
+def whats_new(key):
+    """Small link that opens the list of changes. Never opens on its own."""
+    if st.button(f"What's new in version {changelog.VERSION}", key=key, type="tertiary",
+                 icon=":material/new_releases:"):
+        _whats_new_dialog()
 
 
 def style(chart, height=320):

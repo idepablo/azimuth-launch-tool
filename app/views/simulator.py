@@ -137,7 +137,7 @@ future = np.arange(int(v["flights"]) + 1, int(v["flights"]) + HORIZON + 1)
 band_of_flight = np.array([band_index(n) for n in future])
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, max_entries=8)  # about 11 MB each
 def simulate(successes, flights, band_s, band_f, bands, multiplier, seed=7):
     """Monte Carlo futures, with uncertainty in both outcomes and the benchmark.
 

@@ -1,6 +1,7 @@
 """Ask AZIMUTH: questions in plain language, answered from the app's data."""
 import html
 import json
+import threading
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -13,6 +14,7 @@ import data
 import ui
 
 QUESTIONS_PER_SESSION = 20
+QUESTIONS_PER_DAY = 100   # everyone together, so one visitor cannot use up the budget
 AVATAR = str(Path(__file__).parent.parent / "assets" / "az_avatar.png")
 
 # chat look: questions as bubbles on the right, AZIMUTH on the left with its own icon,
@@ -62,6 +64,24 @@ frames = ask.tables()
 history = st.session_state.setdefault("ask_history", [])
 
 
+@st.cache_resource
+def daily_counter():
+    """Questions asked today by all visitors, shared across sessions."""
+    return {"day": None, "count": 0, "lock": threading.Lock()}
+
+
+def questions_left_today(use=0):
+    counter = daily_counter()
+    today = datetime.now(timezone.utc).date()
+    with counter["lock"]:
+        if counter["day"] != today:
+            counter.update(day=today, count=0)
+        left = QUESTIONS_PER_DAY - counter["count"]
+        if left > 0:
+            counter["count"] += use
+        return left
+
+
 def formspree_id():
     """The form's code; accepts the full https://formspree.io/f/... address too."""
     try:
@@ -106,6 +126,9 @@ def show(entry, index):
     with st.chat_message("assistant", avatar=AVATAR):
         if not result["in_scope"]:
             st.write(OUT_OF_SCOPE)
+        elif result["error"] == "service":
+            st.write("Ask AZIMUTH is not available right now. Please try again later. The rest of "
+                     "the app works as usual.")
         elif result["error"]:
             st.write("I couldn't get a working query for that one. Try rephrasing it, or report it "
                      "below so it can be fixed.")
@@ -149,6 +172,9 @@ with chat:
     if len(history) >= QUESTIONS_PER_SESSION:
         st.info(f"That's the limit of {QUESTIONS_PER_SESSION} questions per visit. Thanks for "
                 "trying Ask AZIMUTH.")
+    elif questions_left_today() <= 0:
+        st.info("Ask AZIMUTH has reached its limit of questions for today. It opens again at "
+                "midnight UTC. The rest of the app works as usual.")
     else:
         question = None
         st.markdown("**Ask a question**" if not history else "")
@@ -163,6 +189,7 @@ with chat:
             question = picked
         question = typed or question
         if question:
+            questions_left_today(use=1)
             with st.spinner("Looking it up..."):
                 try:
                     # the last few exchanges, so follow-up questions make sense
