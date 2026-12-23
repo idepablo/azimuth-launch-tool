@@ -24,6 +24,17 @@ def header(title, subtitle):
     st.caption(subtitle)
 
 
+def start_with(key, value):
+    """Set a control's starting value once, before it is drawn.
+
+    A control whose value is passed in again on every run is rebuilt each time
+    the link changes, and loses taps made meanwhile. With a key and a value set
+    only once, it stays the same control.
+    """
+    if key not in st.session_state:
+        st.session_state[key] = value
+
+
 def data_as_of():
     m = data.manifest()
     as_of = datetime.strptime(m["data_as_of"], "%Y-%m-%d").strftime("%d %b %Y")

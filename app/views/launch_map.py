@@ -38,16 +38,31 @@ def param_year():
         return last_year
 
 
+ui.start_with("map_year", param_year())
+ui.start_with("map_count", "All years up to it" if st.query_params.get("count") == "all"
+              else "That year")
+
+
+def step(by):
+    st.session_state["map_year"] = min(max(st.session_state["map_year"] + by, first_year),
+                                       last_year)
+
+
 c1, c2 = st.columns([1, 1])
 with c1:
     focus = ui.focus_picker()
 with c2:
     mode = st.segmented_control(
-        "Count", ["That year", "All years up to it"],
-        default="All years up to it" if st.query_params.get("count") == "all" else "That year",
+        "Count", ["That year", "All years up to it"], key="map_count",
         help="That year: launches in the selected year only. All years up to it: the running "
              "total since 1957.") or "That year"
-year = st.slider("Year", first_year, last_year, param_year())
+year = st.slider("Year", first_year, last_year, key="map_year")
+# one year is a few pixels on a phone, so there are buttons for single steps
+with st.container(horizontal=True):
+    st.button("Year before", icon=":material/chevron_left:", on_click=step, args=(-1,),
+              disabled=year == first_year)
+    st.button("Year after", icon=":material/chevron_right:", on_click=step, args=(1,),
+              disabled=year == last_year)
 total = mode != "That year"
 st.query_params.update({"year": str(year), "count": "all" if total else "year"})
 
@@ -63,7 +78,12 @@ when = f"{first_year} to {year}" if total else (
     f"{year} (to date)" if year == last_year else str(year))
 
 # ---- key figures -----------------------------------------------------------------
-m1, m2, m3 = st.columns(3)
+# on a phone the map comes right under the year, so it is in view while the year moves,
+# and it needs less height because it is only as wide as the screen
+phone = "Mobi" in (st.context.headers.get("User-Agent") or "")
+first, second = st.container(), st.container()
+map_area, figures = (first, second) if phone else (second, first)
+m1, m2, m3 = figures.columns(3)
 if focus:
     used = by_place[by_place["focus_attempts"] > 0].sort_values("focus_attempts", ascending=False)
     m1.metric(f"{focus} orbital attempts", f"{int(used['focus_attempts'].sum()):,}")
@@ -81,9 +101,6 @@ elif len(by_place):
     m3.metric("Busiest", by_place["place"].iloc[0])
     m3.caption(f"{int(by_place['attempts'].iloc[0]):,} attempts")
 
-# on a phone the map is as wide as the screen allows, so it needs less height
-phone = "Mobi" in (st.context.headers.get("User-Agent") or "")
-
 # ---- map -------------------------------------------------------------------------
 # circle area is proportional to launches, on one scale for every year, so that
 # years can be compared; the running total needs a scale of its own
@@ -94,14 +111,18 @@ order = list(REGIONS)
 
 land = alt.Chart(alt.InlineData(values=LAND, format=alt.TopoDataFormat(
     type="topojson", feature="land"))).mark_geoshape(fill="#1C2530", stroke="#33404F",
-                                                     strokeWidth=0.6)
+                                                     strokeWidth=0.6, tooltip=None)
 tips = [alt.Tooltip("place:N", title="Place"), alt.Tooltip("attempts:Q", title="Attempts", format=","),
         alt.Tooltip("successes:Q", title="Successes", format=",")]
 points = alt.Chart(by_place)
+# tapping or clicking near a circle picks that place; its details show below the map
+pick = alt.selection_point(name="place", fields=["place"], on="click", nearest=True, empty=False)
+outline = {"stroke": alt.condition(pick, alt.value("#FFFFFF"), alt.value("transparent"))}
 if focus:
-    everyone = points.mark_circle(color=ui.MUTED, opacity=0.25).encode(
+    everyone = points.mark_circle(color=ui.MUTED, opacity=0.25, strokeWidth=2).encode(
         longitude="longitude:Q", latitude="latitude:Q",
-        size=alt.Size("attempts:Q", scale=size, legend=None), tooltip=tips)
+        size=alt.Size("attempts:Q", scale=size, legend=None), tooltip=tips,
+        **outline).add_params(pick)
     own = alt.Chart(by_place[by_place["focus_attempts"] > 0]).mark_circle(
         color=ui.AMBER, opacity=0.8, stroke=ui.AMBER, strokeWidth=1.5).encode(
         longitude="longitude:Q", latitude="latitude:Q",
@@ -111,16 +132,35 @@ if focus:
                  alt.Tooltip("attempts:Q", title="All providers", format=",")])
     chart = alt.layer(land, everyone, own)
 else:
-    circles = points.mark_circle(opacity=0.7).encode(
+    circles = points.mark_circle(opacity=0.7, strokeWidth=2).encode(
         longitude="longitude:Q", latitude="latitude:Q",
         size=alt.Size("attempts:Q", scale=size, legend=None),
         color=alt.Color("region:N", scale=alt.Scale(domain=order, range=list(REGIONS.values()))),
-        tooltip=tips)
+        tooltip=tips, **outline).add_params(pick)
     chart = alt.layer(land, circles)
 
-st.subheader(f"Orbital launches, {when}")
-ui.show(chart.project(type="equalEarth"), 230 if phone else 480)
-st.caption("Bigger circle, more launches. "
+map_area.subheader(f"Orbital launches, {when}")
+event = map_area.altair_chart(ui.style(chart.project(type="equalEarth"), 230 if phone else 480),
+                              width="stretch", theme=None, key="map_chart", on_select="rerun",
+                              selection_mode="place")
+chosen = event.selection.get("place") or []
+if chosen:  # kept while the year changes, to follow one place through time
+    st.session_state["map_place"] = chosen[0]["place"]
+place = st.session_state.get("map_place")
+if place:
+    here = picked[picked["place"] == place]
+    if here.empty:
+        map_area.markdown(f"**{place}:** no orbital attempts, {when}.")
+    else:
+        who = here.groupby("provider")["attempts"].sum().sort_values(ascending=False)
+        listed_who = ", ".join(f"{p} {a:,}" for p, a in who.head(4).items())
+        others = f" and {who.iloc[4:].sum():,} by others" if len(who) > 4 else ""
+        count, ok = int(here["attempts"].sum()), int(here["successes"].sum())
+        map_area.markdown(f"**{place}, {when}:** {count:,} attempt{'s' if count != 1 else ''}, {ok:,} "
+                    f"successful. {listed_who}{others}.")
+else:
+    map_area.markdown("Tap or click a circle to see who launched from there.")
+map_area.caption("Bigger circle, more launches. "
            + (f"{focus} in amber, all other launches in gray. " if focus else
               "Colors show who runs the site, so Baikonur, in Kazakhstan, counts with the Soviet "
               "Union and Russia. ")

@@ -20,7 +20,8 @@ try:
     wanted = int(st.query_params.get("year"))
 except (TypeError, ValueError):
     wanted = default
-year = st.selectbox("Year", years, index=years.index(wanted if wanted in years else default),
+ui.start_with("review_year", wanted if wanted in years else default)
+year = st.selectbox("Year", years, key="review_year",
                     format_func=lambda y: f"{y} (to date)" if y == latest else str(y))
 st.query_params["year"] = str(year)
 in_progress = year == latest

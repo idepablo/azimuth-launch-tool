@@ -74,13 +74,10 @@ def param_int(name, low, high):
 inputs, results = st.columns([1, 2.4], gap="large")
 
 with inputs:
-    vehicle = st.selectbox("Vehicle", names, index=names.index(newest),
+    ui.start_with("sim_vehicle", newest)
+    vehicle = st.selectbox("Vehicle", names, key="sim_vehicle",
                            format_func=lambda n: f"{n} ({provider_by_name.get(n) or 'unknown'})",
                            help="Active vehicles, counted by family.")
-    # a different vehicle starts from its own cadence, not the previous one's
-    if st.session_state.get("sim_vehicle") not in (None, vehicle):
-        st.query_params.pop("cadence", None)
-    st.session_state["sim_vehicle"] = vehicle
     st.query_params["vehicle"] = vehicle
     v = fleet[fleet["unit_name"] == vehicle].iloc[0]
     history = maturation[(maturation["lens"] == LENS) & (maturation["unit_name"] == vehicle)] \
@@ -88,20 +85,26 @@ with inputs:
     last_flight = history["launched_at"].max()
 
     last_year = history[history["launched_at"] >= last_flight - timedelta(days=365)]
+    # a different vehicle starts from its own cadence, not the previous one's
+    own_cadence = max(1, len(last_year))
+    if st.session_state.get("sim_cadence_of") not in (None, vehicle) \
+            and "sim_cadence" in st.session_state:
+        st.session_state["sim_cadence"] = own_cadence
+    st.session_state["sim_cadence_of"] = vehicle
+    ui.start_with("sim_cadence", param_int("cadence", 1, MAX_CADENCE) or own_cadence)
+    ui.start_with("sim_perf", PERF_CODES.get(qp.get("perf"), "Typical for its era"))
+    ui.start_with("sim_target", "90%" if qp.get("target") == "90" else "80%")
+    ui.start_with("sim_start", "Latest flight" if qp.get("start") == "last" else "Today")
     cadence = st.number_input(
-        "Flights per year", min_value=1, max_value=MAX_CADENCE,
-        value=param_int("cadence", 1, MAX_CADENCE) or max(1, len(last_year)),
+        "Flights per year", min_value=1, max_value=MAX_CADENCE, key="sim_cadence",
         step=1, help=f"Defaults to this vehicle's last 12 months of flights ({len(last_year)}). "
                      f"Any value from 1 to {MAX_CADENCE}.")
-    scenario = st.select_slider("Performance from here on", list(SCENARIOS),
-                                value=PERF_CODES.get(qp.get("perf"), "Typical for its era"))
+    scenario = st.select_slider("Performance from here on", list(SCENARIOS), key="sim_perf")
     target_label = st.segmented_control(
-        "Proven means a lower bound of", ["80%", "90%"],
-        default="90%" if qp.get("target") == "90" else "80%") or "80%"
+        "Proven means a lower bound of", ["80%", "90%"], key="sim_target") or "80%"
     target = 0.8 if target_label == "80%" else 0.9
     start_label = st.segmented_control(
-        "Count dates from", ["Today", "Latest flight"],
-        default="Latest flight" if qp.get("start") == "last" else "Today",
+        "Count dates from", ["Today", "Latest flight"], key="sim_start",
         help="Today: the next flight happens after today. Latest flight: dates continue from "
              "the vehicle's latest flight in the data.") or "Today"
 
