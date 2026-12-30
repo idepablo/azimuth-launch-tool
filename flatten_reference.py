@@ -43,8 +43,14 @@ def load_records(endpoint):
     for path in paths:
         with open(path) as f:
             records.extend(json.load(f)["results"])
-    print(f"{endpoint}: {len(records)} records from {len(paths)} files ({ingest_date})")
-    return records, ingest_date
+    # The API sorts by name only. Two records with the same name can swap
+    # places between requests, so when they fall on a page break one comes
+    # back twice and the other not at all (load_reference_local.py keeps the
+    # previous copy of a missed one).
+    unique = list({r["id"]: r for r in records}.values())
+    print(f"{endpoint}: {len(unique)} records from {len(paths)} files ({ingest_date}), "
+          f"{len(records) - len(unique)} repeated")
+    return unique, ingest_date
 
 
 def flatten_agency(a, ingest_date):

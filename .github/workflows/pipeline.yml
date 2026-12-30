@@ -95,6 +95,8 @@ jobs:
       - name: Build and test
         working-directory: azimuth_dbt
         run: |
+          # without this, tee hides a failed test and the run carries on
+          set -o pipefail
           dbt build | tee build.log
           # warnings do not fail the build; surface them on the run page
           if grep -qE "WARN=[1-9]" build.log; then
