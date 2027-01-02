@@ -1,0 +1,16 @@
+{
+  "exported_at": "2027-01-02T17:28:31Z",
+  "tables": {
+    "dim_provider": 99,
+    "dim_vehicle": 488,
+    "fct_launches": 7722,
+    "mart_launch_map": 1189,
+    "mart_cadence_yearly": 852,
+    "mart_market_share_yearly": 852,
+    "mart_maturation": 14938,
+    "mart_vehicle_reliability": 598,
+    "mart_debut_curve": 80,
+    "mart_failure_free_survival": 164
+  },
+  "data_as_of": "2026-12-28"
+}
